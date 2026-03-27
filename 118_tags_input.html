@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tags Input Field</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
+
+        body {
+            background-color: #2c3e50;
+            font-family: 'Poppins', sans-serif;
+            color: #bdc3c7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            position: relative;
+        }
+
+        .wrapper {
+            width: 500px;
+            max-width: 90%;
+            background: #34495e;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        h2 { margin: 0 0 10px; color: #ecf0f1;}
+        p { margin-top: 0; margin-bottom: 20px; font-size: 0.9rem;}
+
+        .tags-input-container {
+            border: 2px solid #7f8c8d;
+            border-radius: 5px;
+            padding: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            background: #2c3e50;
+            transition: 0.3s;
+            cursor: text;
+        }
+        
+        .tags-input-container.focus { border-color: #3498db;}
+
+        .tag {
+            background: #3498db;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .tag .close-btn {
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.7rem;
+        }
+
+        .tag .close-btn:hover { background: #e74c3c; }
+
+        .tags-input-container input {
+            flex: 1;
+            min-width: 120px;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #ecf0f1;
+            font-family: inherit;
+            font-size: 1rem;
+            padding: 8px;
+        }
+
+        .details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        .btn-remove-all {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.2s;
+        }
+
+        .btn-remove-all:hover { background: #c0392b; }
+
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <h2>Enter Tags</h2>
+        <p>Press enter or comma after each tag</p>
+
+        <div class="tags-input-container" id="tagsContainer">
+            <!-- Tags will be injected here -->
+            <input type="text" id="tagInput" placeholder="Add a tag..." spellcheck="false">
+        </div>
+
+        <div class="details">
+            <span id="tagCount">0 tags left</span>
+            <button class="btn-remove-all" id="removeAllBtn">Remove All</button>
+        </div>
+    </div>
+
+    <script>
+        const tagsContainer = document.getElementById('tagsContainer');
+        const tagInput = document.getElementById('tagInput');
+        const tagCountEl = document.getElementById('tagCount');
+        const removeAllBtn = document.getElementById('removeAllBtn');
+
+        let tags = ["Coding", "JavaScript"];
+        let maxTags = 10;
+
+        function renderTags() {
+            // Remove all existing DOM tags before input
+            const existingTags = tagsContainer.querySelectorAll('.tag');
+            existingTags.forEach(tag => tag.remove());
+
+            // Insert new tags
+            tags.forEach((tag, index) => {
+                const tagElement = document.createElement('div');
+                tagElement.classList.add('tag');
+                tagElement.innerHTML = `
+                    <span>${tag}</span>
+                    <div class="close-btn" onclick="removeTag(${index})">❌</div>
+                `;
+                tagsContainer.insertBefore(tagElement, tagInput);
+            });
+
+            // Update Counter
+            tagCountEl.innerText = `${maxTags - tags.length} tags left`;
+            
+            // Disable input if max reached
+            if(tags.length >= maxTags) {
+                tagInput.placeholder = "Max limit reached";
+                tagInput.disabled = true;
+            } else {
+                tagInput.placeholder = "Add a tag...";
+                tagInput.disabled = false;
+            }
+        }
+
+        function removeTag(index) {
+            tags.splice(index, 1);
+            renderTags();
+        }
+
+        function addTag(e) {
+            // keyCode 13 = Enter, keyCode 188 = comma
+            if(e.key === 'Enter' || e.key === ',') {
+                e.preventDefault(); // prevent actual comma insertion
+                
+                let tagObj = e.target.value.replace(/\s+/g, ' '); // remove extra spaces
+                
+                // Remove trailing comma if they typed it rapidly
+                if(tagObj.endsWith(',')) tagObj = tagObj.slice(0, -1);
+                tagObj = tagObj.trim();
+
+                if(tagObj.length > 1 && !tags.includes(tagObj)) {
+                    if(tags.length < maxTags) {
+                        tags.push(tagObj);
+                        renderTags();
+                    }
+                }
+                e.target.value = "";
+            }
+        }
+
+        // Focus styling
+        tagsContainer.addEventListener('click', () => tagInput.focus());
+        tagInput.addEventListener('focus', () => tagsContainer.classList.add('focus'));
+        tagInput.addEventListener('blur', () => tagsContainer.classList.remove('focus'));
+
+        tagInput.addEventListener('keyup', addTag);
+
+        removeAllBtn.addEventListener('click', () => {
+            tags = [];
+            renderTags();
+        });
+
+        // initial
+        renderTags();
+
+    </script>
+</body>
+</html>
